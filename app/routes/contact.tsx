@@ -163,7 +163,7 @@ export default function Contact() {
                   {contact.label}
                 </p>
                 <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                  {contact.value}
+                  {contact.id === "linkedin" ? t.linkedin_name : contact.value}
                 </p>
               </div>
             </a>

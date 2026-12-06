@@ -1,4 +1,10 @@
-import { createContext, useContext, useEffect, useState } from "react"
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useState,
+} from "react"
 
 type Theme = "light" | "dark"
 type Language = "hu" | "en"
@@ -14,14 +20,42 @@ const PortfolioContext = createContext<PortfolioContextType | undefined>(
   undefined
 )
 
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect
+
 export function PortfolioProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<Theme>("dark")
   const [language, setLanguage] = useState<Language>("en")
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const root = window.document.documentElement
+    const style = document.createElement("style")
+    style.textContent =
+      "*, *::before, *::after { transition: none !important; }"
+    document.head.appendChild(style)
+
     root.classList.remove("light", "dark")
     root.classList.add(theme)
+    root.style.colorScheme = theme
+
+    void window.getComputedStyle(root).opacity
+    if (document.body) {
+      root.style.backgroundColor =
+        window.getComputedStyle(document.body).backgroundColor
+    }
+
+    let innerFrame = 0
+    const outerFrame = requestAnimationFrame(() => {
+      innerFrame = requestAnimationFrame(() => {
+        style.remove()
+      })
+    })
+
+    return () => {
+      cancelAnimationFrame(outerFrame)
+      cancelAnimationFrame(innerFrame)
+      style.remove()
+    }
   }, [theme])
 
   return (
